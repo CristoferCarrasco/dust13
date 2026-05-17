@@ -110,6 +110,7 @@ body.splitscreen .split-label { display: block; }
 @keyframes bl { 50% { opacity: .2; } }
 .invincible-ind { position: absolute; bottom: 25%; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: bold; color: #0ff; text-shadow: 0 0 10px #0ff; opacity: 0; pointer-events: none; z-index: 30; }
 .energy-ind { position: absolute; bottom: 20%; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: bold; color: #ff0; text-shadow: 0 0 8px #ff0; opacity: 0; pointer-events: none; z-index: 30; }
+.medkit-hud { position: absolute; top: 56px; right: 14px; font-size: 12px; font-weight: bold; color: #0f0; background: rgba(0,0,0,.7); padding: 4px 9px; border: 1px solid #0f0; border-radius: 3px; text-shadow: 0 0 6px #0f0; pointer-events: none; z-index: 22; letter-spacing: 1px; display: none; }
 .killfeed { position: absolute; top: 140px; left: 14px; pointer-events: none; z-index: 20; display: flex; flex-direction: column; gap: 3px; max-height: 38%; overflow: hidden; }
 .kf { font-size: 10px; color: #fc0; background: rgba(0,0,0,.65); padding: 2px 7px; border-left: 2px solid #fc0; animation: kfade 3s forwards; }
 @keyframes kfade { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
@@ -289,6 +290,7 @@ body.is-mobile .m-close-shop { display: block; }
     <div class="flash-effect" id="flash1"></div>
     <div class="invincible-ind" id="inv1">ESCUDO: ACTIVO</div>
     <div class="energy-ind" id="nrg1">ENERGÍA: 2.0x SPRINT</div>
+    <div class="medkit-hud" id="mk1">💊 MEDKIT ×0</div>
 
     <div class="radar" id="radar1"><div class="radar-fow" id="rfow1"></div><div class="radar-self"></div><div id="rblips1"></div></div>
     
@@ -358,6 +360,7 @@ body.is-mobile .m-close-shop { display: block; }
     <div class="flash-effect" id="flash2"></div>
     <div class="invincible-ind" id="inv2">ESCUDO: ACTIVO</div>
     <div class="energy-ind" id="nrg2">ENERGÍA: 2.0x SPRINT</div>
+    <div class="medkit-hud" id="mk2">💊 MEDKIT ×0</div>
     <div class="radar" id="radar2"><div class="radar-fow" id="rfow2"></div><div class="radar-self"></div><div id="rblips2"></div></div>
     <div class="p-hud">
       <div class="hud-l">
@@ -603,8 +606,8 @@ const SHOP_DATA = [
   { id: 'flashbang', name: 'Flash', type: 'grenade', price: 500, stats: 'Ciega 1.5s' },
   { id: 'smoke', name: 'Humo', type: 'grenade', price: 500, stats: 'Bloquea visión 10s' },
   { id: 'gas', name: 'Gas Tóxico', type: 'gas', price: 500, stats: 'Nube tóxica\n15 segundos\nDaño en área' },
-  { id: 'beartrap', name: 'Trampa de Oso', type: 'beartrap', price: 250, stats: 'Inmoviliza 3s\nal pisarla' },
-  { id: 'mine', name: 'Mina', type: 'mine', price: 1000, stats: 'La pisas, explota\nÁrea 3.5m' },
+  { id: 'beartrap', name: 'Trampa de Oso', type: 'beartrap', price: 250, stats: 'Inmoviliza 4s\nal pisarla' },
+  { id: 'mine', name: 'Mina', type: 'mine', price: 1000, stats: 'La pisas, explota\nÁrea 5.25m' },
   { id: 'tknife', name: 'Cuchillos arroj. (x3)', type: 'tknife', price: 500, stats: '3 cuchillos\n1 disparo letal' },
   { id: 'hypervision', name: 'Hipervisión', type: 'hypervision', price: 2000, stats: 'Ver a todos\na través de paredes\n2 minutos' },
   { id: 'energy', name: 'Energética', type: 'consumable', price: 500, stats: 'Doble Sprint' },
@@ -930,9 +933,9 @@ function updateBearTraps(dt) {
             const dx = p.cam.position.x - t.x, dz = p.cam.position.z - t.z;
             const dy = (p.cam.position.y - PH) - t.y;
             if (dx*dx + dz*dz < trigR*trigR && Math.abs(dy) < 1.0) {
-                p.trapStun = 3.0;
+                p.trapStun = 4.0;
                 if (audioReady) { try { audioSys.mechSynth.triggerAttackRelease('16n'); } catch(e){} }
-                kfeed(p, `🪤 ¡Atrapado por una trampa! 3s`);
+                kfeed(p, `🪤 ¡Atrapado por una trampa! 4s`);
                 if (t.owner && t.owner !== p) kfeed(t.owner, `🪤 Has atrapado a P${p.idx + 1}`);
                 triggered = true;
             }
@@ -943,7 +946,7 @@ function updateBearTraps(dt) {
                 if (e.dead) continue;
                 const dx = e.x - t.x, dz = e.z - t.z;
                 if (dx*dx + dz*dz < trigR*trigR && Math.abs(e.y - t.y) < 1.5) {
-                    e.stunTimer = Math.max(e.stunTimer || 0, 3.0);
+                    e.stunTimer = Math.max(e.stunTimer || 0, 4.0);
                     if (t.owner) kfeed(t.owner, `🪤 Bot atrapado`);
                     triggered = true;
                     break;
@@ -1136,7 +1139,7 @@ function updateMines(dt) {
                 }
             }
             if (triggered) {
-                detonateExplosion(new THREE.Vector3(m.x, m.y, m.z), 140, 3.5, m.owner);
+                detonateExplosion(new THREE.Vector3(m.x, m.y, m.z), 140, 5.25, m.owner);
                 scene.remove(m.mesh);
                 activeMines.splice(i, 1);
             }
@@ -2827,6 +2830,17 @@ function updateHUD(p) {
   document.getElementById('arm' + n).textContent = p.maxArmor ? `${Math.round(p.armor)}/${p.maxArmor}` : '—'; 
   document.getElementById('armf' + n).style.width = (p.maxArmor ? Math.max(0, p.armor / p.maxArmor * 100) : 0) + '%'; 
   document.getElementById('cr' + n).textContent = p.credits;
+  // Indicador de Medkit en HUD (visible si hay al menos uno)
+  const mkEl = document.getElementById('mk' + n);
+  if (mkEl) {
+      const cnt = p.medkitCount || 0;
+      if (cnt > 0) {
+          mkEl.style.display = 'block';
+          mkEl.textContent = `💊 MEDKIT ×${cnt} · H`;
+      } else {
+          mkEl.style.display = 'none';
+      }
+  }
   const w = curW(p); document.getElementById('wname' + n).textContent = w ? w.name : '—'; 
   let ammoDisp = '∞'; let ammoSm = ''; let pipsCur = 0, pipsMax = 0;
   if (w) {
